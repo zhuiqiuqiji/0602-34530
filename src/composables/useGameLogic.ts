@@ -1,15 +1,15 @@
-import { ref, computed, watch } from 'vue'
+import { ref, computed, watch, toValue } from 'vue'
+import type { MaybeRefOrGetter } from 'vue'
 import {
   cloneBoard,
   isValidMove,
   placeStone,
   checkWinCondition,
-  boardsEqual,
   getTargetGroupStatus,
   getOpponent,
 } from '../utils/goRules'
 import type { Board, Position, Group, Stone } from '../utils/goRules'
-import { BLACK, WHITE, EMPTY } from '../utils/constants'
+import { EMPTY, BLACK, WHITE } from '../utils/constants'
 import type { Problem } from '../data/problems'
 
 interface MoveRecord {
@@ -21,7 +21,7 @@ interface MoveRecord {
   boardAfter: Board
 }
 
-export function useGameLogic(problem: Problem | undefined) {
+export function useGameLogic(problemRef: MaybeRefOrGetter<Problem | undefined>) {
   const board = ref<Board>([])
   const currentPlayer = ref<Stone>(BLACK)
   const moveHistory = ref<MoveRecord[]>([])
@@ -34,16 +34,22 @@ export function useGameLogic(problem: Problem | undefined) {
   const lastMove = ref<Position | null>(null)
   const invalidMove = ref<Position | null>(null)
 
+  function getProblem(): Problem | undefined {
+    return toValue(problemRef)
+  }
+
   const currentPlayerLabel = computed(() => {
     return currentPlayer.value === BLACK ? 'black' : 'white'
   })
 
   const targetStatus = computed(() => {
+    const problem = getProblem()
     if (!problem || board.value.length === 0) return null
     return getTargetGroupStatus(board.value, problem.targetGroup)
   })
 
   function initGame() {
+    const problem = getProblem()
     if (!problem) return
 
     board.value = cloneBoard(problem.initialBoard)
@@ -59,7 +65,7 @@ export function useGameLogic(problem: Problem | undefined) {
     invalidMove.value = null
   }
 
-  watch(() => problem?.id, () => {
+  watch(() => toValue(problemRef), () => {
     initGame()
   }, { immediate: true })
 
@@ -67,11 +73,8 @@ export function useGameLogic(problem: Problem | undefined) {
     initGame()
   }
 
-  function playerToStone(player: 'black' | 'white'): Stone {
-    return player === 'black' ? BLACK : WHITE
-  }
-
   function makeMove(x: number, y: number): boolean {
+    const problem = getProblem()
     if (!problem || isGameOver.value) return false
     if (board.value.length === 0) return false
 
@@ -173,15 +176,18 @@ export function useGameLogic(problem: Problem | undefined) {
   }
 
   function isTargetStone(x: number, y: number): boolean {
+    const problem = getProblem()
     if (!problem) return false
     return problem.targetGroup.some(([tx, ty]) => tx === x && ty === y)
   }
 
   function isHintPosition(x: number, y: number): boolean {
+    const problem = getProblem()
     if (!problem || !showHint.value) return false
     const moveIndex = moveHistory.value.length
     if (moveIndex >= problem.solution.length) return false
     const [hx, hy] = problem.solution[moveIndex]
+    if (board.value.length > 0 && board.value[hx][hy] !== EMPTY) return false
     return hx === x && hy === y
   }
 

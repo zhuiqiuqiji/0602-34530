@@ -14,6 +14,7 @@ const {
   hasPrevProblem,
   nextProblem,
   prevProblem,
+  goToProblem,
   markCompleted,
 } = useProblems()
 
@@ -35,7 +36,7 @@ const {
   isHintPosition,
   isLastMove,
   isInvalidMove,
-} = useGameLogic(currentProblem.value)
+} = useGameLogic(currentProblem)
 
 const showModal = computed(() => isGameOver.value)
 const canUndo = computed(() => moveHistory.value.length > 0 && !isGameOver.value)
@@ -77,6 +78,10 @@ function handleModalReset() {
 function handleModalNext() {
   nextProblem()
 }
+
+watch(() => currentProblemId.value, () => {
+  resetGame()
+})
 
 watch(() => isWin.value, (newVal) => {
   if (newVal && currentProblem.value) {
@@ -154,7 +159,7 @@ watch(() => isWin.value, (newVal) => {
             :class="{
               active: currentProblemId === problem,
             }"
-            @click="() => { currentProblemId = problem }"
+            @click="() => goToProblem(problem)"
           >
             <span class="selector-number">{{ problem }}</span>
           </button>

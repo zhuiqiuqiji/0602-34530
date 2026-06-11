@@ -168,6 +168,36 @@ export function placeStone(
   return { newBoard, captured }
 }
 
+function getEmptyGroup(board: Board, x: number, y: number): Group {
+  const size = board.length
+  if (board[x][y] !== EMPTY) return []
+
+  const visited = new Set<string>()
+  const group: Group = []
+  const queue: Position[] = [[x, y]]
+
+  while (queue.length > 0) {
+    const [cx, cy] = queue.shift()!
+    const key = `${cx},${cy}`
+    if (visited.has(key)) continue
+    visited.add(key)
+    group.push([cx, cy])
+
+    for (const [dx, dy] of DIRECTIONS) {
+      const nx = cx + dx
+      const ny = cy + dy
+      if (!isValidPosition(nx, ny, size)) continue
+      if (board[nx][ny] !== EMPTY) continue
+      const neighborKey = `${nx},${ny}`
+      if (!visited.has(neighborKey)) {
+        queue.push([nx, ny])
+      }
+    }
+  }
+
+  return group
+}
+
 export function findEyes(board: Board, group: Group): Position[] {
   const size = board.length
   const eyes: Position[] = []
@@ -183,7 +213,7 @@ export function findEyes(board: Board, group: Group): Position[] {
       if (board[nx][ny] !== EMPTY) continue
       if (checked.has(key)) continue
 
-      const { group: emptyGroup } = getGroup(board, nx, ny)
+      const emptyGroup = getEmptyGroup(board, nx, ny)
       emptyGroup.forEach(([ex, ey]) => checked.add(`${ex},${ey}`))
 
       const isSurrounded = emptyGroup.every(([ex, ey]) => {
